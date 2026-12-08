@@ -44,7 +44,7 @@ DEFAULTS = {
     "speak": False,
     "always_on_top": True,
     "idle_opacity": 0.85,
-    "auto_close_correct": 4,       # seconds; 0 = wait for click
+    "auto_close_correct": 8,       # seconds a correct answer stays up; 0 = until clicked
     "retype_on_miss": False,
     "quiet_enabled": False,
     "quiet_from": "22:00",
@@ -384,12 +384,15 @@ class HanziWidget:
         self.queue = []
         self.ask_note = ""              # keys to quiz next (e.g. drilling trouble words)
         self.auto_popup = False         # card came from the timer: don't take focus until it's clicked
+        self.hovering = False           # pointer over the card: hold the auto-close countdown
 
         root.overrideredirect(True)
         root.title(APP_NAME)
         self.build_ui()
         self.apply_window_attrs()
         root.bind("<FocusIn>", self._on_focus_in, add="+")
+        root.bind("<Enter>", self._on_pointer_enter, add="+")
+        root.bind("<Leave>", self._on_pointer_leave, add="+")
         root.after(200, self._round_corners)
         root.after(1000, self.tick)
         root.after(500, self._check_tts)
@@ -824,6 +827,7 @@ class HanziWidget:
 
     def start_round(self, auto=False):
         self.auto_popup = auto
+        self.hovering = False  # a stale flag would hold the timer forever; mapping under the pointer sends Enter
         self.cards_left = max(1, int(self.settings["cards_per_round"]))
         self.next_card(alert=True)
 
@@ -915,10 +919,31 @@ class HanziWidget:
         self.render()
         if self.settings["speak"]:
             self.speak()
-        if self.state == "right" and int(self.settings["auto_close_correct"]) > 0:
-            card = self.card
-            self.auto_job = self.root.after(int(self.settings["auto_close_correct"]) * 1000,
-                                            lambda: self.finish_card() if self.card is card and self.state == "right" else None)
+        self._start_auto()
+
+    def _start_auto(self):
+        """Count down to closing a correct answer; held while the pointer is over the card."""
+        self._cancel_auto()
+        secs = int(self.settings["auto_close_correct"])
+        if self.state != "right" or secs <= 0 or self.hovering:
+            return
+        card = self.card
+        self.auto_job = self.root.after(secs * 1000,
+                                        lambda: self.finish_card() if self.card is card and self.state == "right" else None)
+
+    # The toplevel's Enter/Leave bindings fire for every widget in it. Moving between two of them sends a
+    # Leave and an Enter back to back, so only a Leave with no Enter right after it means the pointer left.
+    def _on_pointer_enter(self, _e=None):
+        self.hovering = True
+        self._cancel_auto()
+
+    def _on_pointer_leave(self, _e=None):
+        self.hovering = False
+        self.root.after(80, self._resume_auto)
+
+    def _resume_auto(self):
+        if not self.hovering and not self.auto_job:
+            self._start_auto()  # full time again once the pointer leaves
 
     def grade(self, ok, record_snapshot=True):
         key = self.card["key"]
@@ -1135,7 +1160,8 @@ class SettingsWindow:
         self.v_cards = tk.IntVar(value=s["cards_per_round"])
         labeled("Characters per popup", lambda p: ttk.Spinbox(p, from_=1, to=20, textvariable=self.v_cards, width=6))
         self.v_auto = tk.IntVar(value=s["auto_close_correct"])
-        labeled("Auto-close when correct (sec, 0=off)", lambda p: ttk.Spinbox(p, from_=0, to=30, textvariable=self.v_auto, width=6))
+        labeled("Keep correct answer up (sec, 0 = until clicked)",
+                lambda p: ttk.Spinbox(p, from_=0, to=120, textvariable=self.v_auto, width=6))
         self.v_quiet = tk.BooleanVar(value=s["quiet_enabled"])
         qf = labeled("Quiet hours", lambda p: ttk.Frame(p))
         ttk.Checkbutton(qf, text="on, from", variable=self.v_quiet).pack(side="left")
