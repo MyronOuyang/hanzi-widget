@@ -444,6 +444,7 @@ class HanziWidget:
         self.drag = None
         self.queue = []
         self.ask_note = ""              # keys to quiz next (e.g. drilling trouble words)
+        self.auto_popup = False         # card came from the timer: don't take focus until it's clicked
 
         make_undecorated(root)
         root.title(APP_NAME)
@@ -453,6 +454,7 @@ class HanziWidget:
         self.build_ui()
         self.apply_window_attrs()
         root.deiconify()
+        root.bind("<FocusIn>", self._on_focus_in, add="+")
         root.after(1000, self.tick)
         root.after(500, self._check_tts)
 
@@ -604,6 +606,7 @@ class HanziWidget:
         for f in (self.idle, self.mini, self.quiz):
             f.pack_forget()
         if self.state == "idle":
+            self.auto_popup = False
             (self.mini if self.settings["mini"] else self.idle).pack(fill="both", expand=True)
             self.update_idle_text()
         else:
@@ -670,7 +673,8 @@ class HanziWidget:
             FlatButton(self.q_buttons, "Check", self.on_enter, t, kind="primary").pack(side="left", padx=3)
             FlatButton(self.q_buttons, "Don't know", self.dont_know, t).pack(side="left", padx=3)
             self.q_buttons.pack(pady=(2, 4))
-            self.q_foot.config(text="Esc = later   ·   several guesses: use commas")
+            self.q_foot.config(text="Click the card to answer   ·   ✕ = later" if self.auto_popup
+                               else "Esc = later   ·   several guesses: use commas")
             self.q_foot.pack(pady=(0, 8))
             self.root.after(60, self._focus_entry)
         else:
@@ -717,7 +721,8 @@ class HanziWidget:
                                     f"seen {st.get('seen', 0)}×, missed {st.get('wrong', 0)}×")
             self.q_foot.pack(pady=(0, 8))
             if not self.settings["retype_on_miss"] or ok:
-                self.root.focus_force()
+                if not self.auto_popup:
+                    self.root.focus_force()
                 self.root.bind("<Return>", lambda e: self.finish_card() if self.state in ("right", "wrong")
                                and not (self.settings["retype_on_miss"] and self.state == "wrong") else None)
 
@@ -742,10 +747,19 @@ class HanziWidget:
 
     def _focus_entry(self):
         try:
+            if self.auto_popup and self.root.focus_displayof() is None:
+                return  # timed pop-up: leave focus where you're working until you click the card
             self.root.focus_force()
             self.q_entry.focus_set()
         except tk.TclError:
             pass
+
+    def _on_focus_in(self, _e=None):
+        """You clicked a timed pop-up (the window manager gave it focus): now focus the answer box."""
+        if self.auto_popup:
+            self.auto_popup = False
+            if self.state == "ask":
+                self.root.after(1, self.render_card)  # swaps the footer hint and focuses the answer box
 
     @staticmethod
     def _tone(syl):
@@ -834,7 +848,7 @@ class HanziWidget:
                 self.status_note = "Waiting — full-screen app"
                 self.next_at = now + 60
             else:
-                self.start_round()
+                self.start_round(auto=True)
         if self.state == "idle":
             self.update_idle_text()
         self.root.after(1000, self.tick)
@@ -861,7 +875,8 @@ class HanziWidget:
             self.paused_until = 0
             self.start_round()
 
-    def start_round(self):
+    def start_round(self, auto=False):
+        self.auto_popup = auto
         self.cards_left = max(1, int(self.settings["cards_per_round"]))
         self.next_card(alert=True)
 
