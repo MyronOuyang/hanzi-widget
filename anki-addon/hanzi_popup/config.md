@@ -15,6 +15,8 @@
 - `theme`: `"auto"` (follows Anki's night mode), `"dark"` or `"light"`.
 - `pause_while_anki_active`: no pop-ups while an Anki window is in front.
 - `skip_fullscreen`: no pop-ups over full-screen apps.
+- `tray_icon`: show a tray icon with the time to the next pop-up (hover it, or the first line of its menu) and the pop-up controls.
+- `minimize_to_tray`: minimising Anki hides it from the taskbar; bring it back from the tray icon. Only takes effect while the tray icon is showing. Closing Anki's window still quits Anki.
 - `quiet_hours`: no pop-ups between `from` and `to` (24-hour `HH:MM`).
 - `fields`: which note fields hold the word, pinyin, meaning, sentence and audio. Change these for other decks.
 - `position`: where you last dragged the pop-up (its bottom-right corner); `null` = bottom-right of the main screen.

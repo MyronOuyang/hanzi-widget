@@ -12,6 +12,7 @@ from aqt.qt import QAction, QMenu, QWidget
 from aqt.utils import tooltip
 
 from .popup import PopupController
+from .tray import Tray
 
 controller = PopupController(__name__)
 
@@ -41,13 +42,8 @@ def _open_settings():
     ConfigEditor(parent, __name__, mw.addonManager.getConfig(__name__))
 
 
-def _setup_menu():
-    menu = QMenu("Hanzi Pop-ups", mw)
-    status = QAction("", menu)
-    status.setEnabled(False)
-    menu.addAction(status)
-    menu.aboutToShow.connect(lambda: status.setText(_status_text()))
-    menu.addSeparator()
+def _fill_menu(menu):
+    """The pop-up actions, shared by the Tools submenu and the tray menu."""
     for label, slot in (
         ("Quiz me now", controller.quiz_now),
         ("Pause 1 hour", lambda: (controller.pause(3600), tooltip("Hanzi Pop-ups paused for an hour"))),
@@ -61,10 +57,28 @@ def _setup_menu():
     settings = QAction("Settings…", menu)
     settings.triggered.connect(_open_settings)
     menu.addAction(settings)
+
+
+def _setup_menu():
+    menu = QMenu("Hanzi Pop-ups", mw)
+    status = QAction("", menu)
+    status.setEnabled(False)
+    menu.addAction(status)
+    menu.aboutToShow.connect(lambda: status.setText(_status_text()))
+    menu.addSeparator()
+    _fill_menu(menu)
     mw.form.menuTools.addMenu(menu)
 
 
+def _config_updated(cfg):
+    controller.reload_config(cfg)
+    tray.reload()
+
+
+tray = Tray(controller, _fill_menu, _status_text)
 _setup_menu()
-mw.addonManager.setConfigUpdatedAction(__name__, controller.reload_config)
+mw.addonManager.setConfigUpdatedAction(__name__, _config_updated)
 gui_hooks.profile_did_open.append(controller.start)
+gui_hooks.profile_did_open.append(tray.start)
+gui_hooks.profile_will_close.append(tray.stop)
 gui_hooks.profile_will_close.append(controller.stop)

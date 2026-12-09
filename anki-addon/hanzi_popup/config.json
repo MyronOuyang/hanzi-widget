@@ -14,6 +14,8 @@
     "theme": "auto",
     "pause_while_anki_active": true,
     "skip_fullscreen": true,
+    "tray_icon": true,
+    "minimize_to_tray": true,
     "quiet_hours": {"enabled": false, "from": "22:00", "to": "08:00"},
     "fields": {
         "hanzi": "Hanzi",

@@ -30,8 +30,11 @@ AnkiWeb, using its `Recognition (Hanzi → English)` subdeck.
 - Linux: `ln -sfn "$PWD/anki-addon/hanzi_popup" ~/.local/share/Anki2/addons21/hanzi_popup` (from the repo folder)
 - Windows: copy the folder to `%APPDATA%\Anki2\addons21\hanzi_popup`
 
-Anki has to be running (it can sit minimised). The **Tools → Hanzi Pop-ups** menu has Quiz me now, Pause and
-Settings, and shows when the next card is due.
+Anki has to be running. A **汉 tray icon** shows when the next card is due (hover it, or the first line of its
+menu) and has Quiz me now, Pause, Settings, Show/Hide Anki and Quit Anki. Minimising Anki hides it from the
+taskbar into that icon (`minimize_to_tray`); closing Anki's window still quits it. The same controls are under
+**Tools → Hanzi Pop-ups**. On GNOME the tray needs the AppIndicator extension, which Ubuntu ships enabled; with
+no tray available the icon is skipped and minimising works as normal.
 
 How it behaves:
 
