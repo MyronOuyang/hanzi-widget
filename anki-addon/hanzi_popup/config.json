@@ -1,0 +1,28 @@
+{
+    "deck": "HSK 3.0 2026 (From official list)::HSK 1 (300 Words)::Recognition (Hanzi → English)",
+    "interval_minutes": 15,
+    "cards_per_popup": 1,
+    "include_new_cards": true,
+    "random_new_cards": true,
+    "auto_close_correct_seconds": 4,
+    "pinyin": "hint",
+    "hint_rates_hard": true,
+    "tone_colors": true,
+    "show_sentence": true,
+    "play_audio": true,
+    "sound": true,
+    "theme": "auto",
+    "pause_while_anki_active": true,
+    "skip_fullscreen": true,
+    "quiet_hours": {"enabled": false, "from": "22:00", "to": "08:00"},
+    "fields": {
+        "hanzi": "Hanzi",
+        "pinyin": "Pinyin",
+        "meaning": "Meaning",
+        "sentence": "SentenceHanzi",
+        "sentence_pinyin": "SentencePinyin",
+        "sentence_meaning": "SentenceMeaning",
+        "audio": "AudioHanzi"
+    },
+    "position": null
+}
