@@ -13,8 +13,8 @@ from anki.cards import Card
 from anki.scheduler.v3 import CardAnswer
 from aqt import mw
 from aqt.operations.scheduling import answer_card
-from aqt.qt import (QApplication, QDesktopServices, QGuiApplication, QHBoxLayout, QKeySequence, QLabel,
-                    QLineEdit, QPoint, QPushButton, QShortcut, QTimer, QUrl, QVBoxLayout, QWidget, Qt)
+from aqt.qt import (QApplication, QDesktopServices, QEvent, QGuiApplication, QHBoxLayout, QKeySequence,
+                    QLabel, QLineEdit, QPoint, QPushButton, QShortcut, QTimer, QUrl, QVBoxLayout, QWidget, Qt)
 from aqt.sound import av_player
 from aqt.theme import theme_manager
 from aqt.utils import tooltip
@@ -120,7 +120,6 @@ class PopupWindow(QWidget):
                          | Qt.WindowType.WindowStaysOnTopHint)
         self.c = controller
         self.setWindowTitle("Hanzi Pop-up")
-        self.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating, False)
         self.drag = None
         self._build()
 
@@ -263,9 +262,24 @@ class PopupWindow(QWidget):
         y = min(max(anchor[1] - h, area.top()), area.bottom() - h)
         self.move(int(x), int(y))
 
+    # ---- focus and hover, reported to the controller
+    def event(self, e):
+        if e.type() == QEvent.Type.WindowActivate:
+            self.c.on_activated()      # you clicked a timed card (or it was opened by you): focus the answer box
+        return super().event(e)
+
+    def enterEvent(self, e):
+        self.c.on_pointer(True)        # Qt only sends Leave when the pointer leaves the whole window
+        super().enterEvent(e)
+
+    def leaveEvent(self, e):
+        self.c.on_pointer(False)
+        super().leaveEvent(e)
+
     def mousePressEvent(self, e):
         if e.button() == Qt.MouseButton.LeftButton:
             self.drag = (e.globalPosition().toPoint(), self.pos())
+            self.activateWindow()
 
     def mouseMoveEvent(self, e):
         if self.drag:
@@ -297,6 +311,11 @@ class PopupController:
         self.pending_rating = None
         self.cards_left = 0
         self.paused_until = 0
+        self.auto_popup = False    # card came from the timer: don't take focus until it's clicked
+        self.hovering = False      # pointer over the card: hold the keep-correct-answer countdown
+        self.keep_timer = QTimer(mw)
+        self.keep_timer.setSingleShot(True)
+        self.keep_timer.timeout.connect(self._keep_expired)
         self.next_at = time.time() + self.interval()
 
     # ---- lifecycle
@@ -339,7 +358,7 @@ class PopupController:
         elif self.cfg.get("skip_fullscreen", True) and foreground_is_fullscreen():
             self.next_at = now + 60
         else:
-            self.start_round(alert=True)
+            self.start_round(alert=True, auto=True)
 
     def quiz_now(self):
         self.paused_until = 0
@@ -351,7 +370,9 @@ class PopupController:
         if not seconds:
             self.next_at = time.time() + self.interval()
 
-    def start_round(self, alert):
+    def start_round(self, alert, auto=False):
+        self.auto_popup = auto
+        self.hovering = False      # a stale flag would hold the countdown; showing under the pointer sends Enter
         self.cards_left = max(1, int(self.cfg.get("cards_per_popup", 1)))
         if not self.next_card(alert):
             self.next_at = time.time() + self.interval()
@@ -400,8 +421,15 @@ class PopupController:
             self.win = PopupWindow(self)
             self.win.apply_theme(self.theme())
         self.render()
-        bring_to_front(self.win)
-        self.win.entry.setFocus()
+        if self.auto_popup and not self.win.isActiveWindow():
+            # timed card: on top, but typing stays in the app you're working in until you click the card
+            self.win.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating, True)
+            self.win.show()
+            self.win.raise_()
+        else:
+            self.win.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating, False)
+            bring_to_front(self.win)
+            self.win.entry.setFocus()
         if alert and self.cfg.get("sound", True):
             play_alert()
         return True
@@ -462,7 +490,8 @@ class PopupController:
             w.entry.show()
             w.set_buttons([("Check", self.enter, "primary", "Enter"),
                            ("Don't know", self.dont_know, "", None)])
-            w.foot.setText("Esc = later   ·   several guesses: use commas")
+            w.foot.setText("Click the card to answer   ·   ✕ = later" if self.auto_popup
+                           else "Esc = later   ·   several guesses: use commas")
         else:
             ok = self.state == "right"
             if ok:
@@ -544,19 +573,44 @@ class PopupController:
         self.render()
         if self.cfg.get("play_audio", True):
             self.play_audio()
-        secs = int(self.cfg.get("auto_close_correct_seconds", 4))
-        if self.state == "right" and secs > 0:
-            card = self.card
-            QTimer.singleShot(secs * 1000, lambda: self.finish_card()
-                                              if self.card is card and self.state == "right"
-                                              and self.pending_rating is None else None)
+        self._start_keep()
+
+    # ---- keep a correct answer up for a while, held while the pointer is over the card
+    def _start_keep(self):
+        self.keep_timer.stop()
+        secs = min(120, int(self.cfg.get("keep_correct_answer_seconds", 8)))
+        if self.state != "right" or self.pending_rating is not None or secs <= 0 or self.hovering:
+            return
+        self.keep_timer.start(secs * 1000)
+
+    def _keep_expired(self):
+        if self.state == "right" and self.pending_rating is None and not self.hovering:
+            self.finish_card()
+
+    def on_pointer(self, inside):
+        self.hovering = inside
+        if inside:
+            self.keep_timer.stop()
+        else:
+            self._start_keep()     # full time again once the pointer leaves
+
+    def on_activated(self):
+        """The card got focus (you clicked a timed card): put the cursor in the answer box."""
+        if self.auto_popup:
+            self.auto_popup = False
+            if self.state == "ask":
+                self.render()      # swaps the footer hint
+        if self.state == "ask":
+            self.win.entry.setFocus()
 
     def mark_right(self):
+        self.keep_timer.stop()         # an override means you're deciding: wait for Enter
         self.pending_rating = CardAnswer.GOOD
         self.state = "right"
         self.render()
 
     def mark_wrong(self):
+        self.keep_timer.stop()
         self.pending_rating = CardAnswer.AGAIN
         self.state = "wrong"
         self.render()
@@ -587,6 +641,7 @@ class PopupController:
 
     def commit(self):
         card, states, rating = self.card, self.states, self.rating()
+        self.keep_timer.stop()
         self.state = "idle"
         answer = mw.col.sched.build_answer(card=card, states=states, rating=rating)
         answer_card(parent=mw, answer=answer).run_in_background(initiator=self)
@@ -594,8 +649,10 @@ class PopupController:
     def close_card(self, commit=False):
         if commit and self.state in ("right", "wrong"):
             self.commit()
+        self.keep_timer.stop()
         self.state = "idle"
         self.card = None
+        self.auto_popup = False
         if self.win:
             self.win.hide()
 

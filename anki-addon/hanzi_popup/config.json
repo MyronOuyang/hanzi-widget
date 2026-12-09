@@ -4,7 +4,7 @@
     "cards_per_popup": 1,
     "include_new_cards": true,
     "random_new_cards": true,
-    "auto_close_correct_seconds": 4,
+    "keep_correct_answer_seconds": 8,
     "pinyin": "hint",
     "hint_rates_hard": true,
     "tone_colors": true,

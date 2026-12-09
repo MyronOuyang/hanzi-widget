@@ -27,7 +27,7 @@ AnkiWeb, using its `Recognition (Hanzi → English)` subdeck.
 
 **Install** by copying or linking `anki-addon/hanzi_popup` into Anki's add-ons folder, then restarting Anki:
 
-- Linux: `ln -s "$PWD/anki-addon/hanzi_popup" ~/.local/share/Anki2/addons21/hanzi_popup`
+- Linux: `ln -sfn "$PWD/anki-addon/hanzi_popup" ~/.local/share/Anki2/addons21/hanzi_popup` (from the repo folder)
 - Windows: copy the folder to `%APPDATA%\Anki2\addons21\hanzi_popup`
 
 Anki has to be running (it can sit minimised). The **Tools → Hanzi Pop-ups** menu has Quiz me now, Pause and
@@ -37,6 +37,10 @@ How it behaves:
 
 - Every `interval_minutes` it takes the next card Anki would show you from the configured deck, so that
   deck's options (new cards per day, learning steps, FSRS) apply. New words are picked at random.
+- Timed cards appear on top without taking keyboard focus from what you're typing in; click the card to
+  answer. Cards you start yourself (Quiz me now) focus straight away.
+- A correct answer stays up for 8 seconds (`keep_correct_answer_seconds`), held while the pointer is over
+  the card.
 - Correct = **Good** (Hard if you revealed the pinyin first), wrong or Don't know = **Again**. "I guessed" and
   "I was right" change the grade before it's saved; the footer shows the grade and the next interval.
 - Esc on an unanswered card snoozes it for 5 minutes without grading.

@@ -5,7 +5,7 @@
 - `cards_per_popup`: cards in a row before the pop-up closes.
 - `include_new_cards`: `false` to only review words you have already seen.
 - `random_new_cards`: pick new words at random instead of in deck order.
-- `auto_close_correct_seconds`: move on automatically after a correct answer (0 = wait for Enter).
+- `keep_correct_answer_seconds`: how long a correct answer stays up before moving on (up to 120; 0 = until you press Enter). The countdown is held while the pointer is over the card and restarts in full when it leaves.
 - `pinyin`: `"hint"` hides pinyin until you ask for it (Ctrl+H); `"show"` always shows it.
 - `hint_rates_hard`: a correct answer after revealing the pinyin is graded Hard instead of Good.
 - `tone_colors`: colour characters and pinyin by tone after answering.
@@ -18,5 +18,7 @@
 - `quiet_hours`: no pop-ups between `from` and `to` (24-hour `HH:MM`).
 - `fields`: which note fields hold the word, pinyin, meaning, sentence and audio. Change these for other decks.
 - `position`: where you last dragged the pop-up (its bottom-right corner); `null` = bottom-right of the main screen.
+
+Cards that pop up on the timer appear on top without taking keyboard focus from the app you're working in; click the card to start typing. Cards you start yourself (Quiz me now) focus straight away.
 
 Grades: correct = Good (Hard if you used the pinyin hint), wrong or "Don't know" = Again. "I guessed" and "I was right" override the grade before it is saved. Esc on an unanswered card snoozes it for 5 minutes without grading.
