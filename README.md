@@ -48,8 +48,10 @@ How it behaves:
   "I was right" change the grade before it's saved; the footer shows the grade and the next interval.
 - Esc on an unanswered card snoozes it for 5 minutes without grading.
 - No pop-ups while an Anki window is in front, during quiet hours, or over full-screen apps.
-- After answering it shows tone-coloured characters and pinyin, the example sentence, and plays the word's
-  audio (Linux needs `sudo apt install mpv`; Anki on Windows and macOS includes a player).
+- The question shows the example sentence's Chinese, with the word in bold, as context
+  (`sentence_while_asking`).
+- After answering it shows tone-coloured characters and pinyin, the sentence's pinyin and English, and plays
+  the word's audio (Linux needs `sudo apt install mpv`; Anki on Windows and macOS includes a player).
 
 Settings are in **Tools → Hanzi Pop-ups → Settings…** (JSON, documented next to the editor). For a different
 deck, change `deck` and the `fields` mapping to that deck's field names.

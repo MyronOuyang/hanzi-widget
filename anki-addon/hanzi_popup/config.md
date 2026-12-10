@@ -9,7 +9,8 @@
 - `pinyin`: `"hint"` hides pinyin until you ask for it (Ctrl+H); `"show"` always shows it.
 - `hint_rates_hard`: a correct answer after revealing the pinyin is graded Hard instead of Good.
 - `tone_colors`: colour characters and pinyin by tone after answering.
-- `show_sentence`: show the example sentence after answering.
+- `show_sentence`: show the example sentence (with its pinyin and English after answering).
+- `sentence_while_asking`: also show the sentence's Chinese, with the word in bold, while the question is up; its pinyin and English stay hidden until you answer. `false` = sentence only after answering.
 - `play_audio`: play the word's audio after answering (needs `mpv` on Linux).
 - `sound`: play a notification sound when a card pops up.
 - `theme`: `"auto"` (follows Anki's night mode), `"dark"` or `"light"`.

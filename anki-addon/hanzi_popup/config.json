@@ -9,6 +9,7 @@
     "hint_rates_hard": true,
     "tone_colors": true,
     "show_sentence": true,
+    "sentence_while_asking": true,
     "play_audio": true,
     "sound": true,
     "theme": "auto",

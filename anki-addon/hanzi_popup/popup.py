@@ -481,12 +481,25 @@ class PopupController:
         w.btn_pinyin.setVisible(not show_py and self.state == "ask")
         w.btn_audio.setVisible(bool(re.search(r"\[sound:", self.field("audio"))))
 
+        # example sentence: the Chinese while asking, as context; its pinyin and English once answered
+        sent = strip_html(self.field("sentence")) if self.cfg.get("show_sentence", True) else ""
+        if self.state == "ask" and not self.cfg.get("sentence_while_asking", True):
+            sent = ""
+        if sent:
+            word = f"<b style='color:{t['fg']}'>{_esc(hanzi)}</b>"
+            body = _esc(sent).replace(_esc(hanzi), word) if hanzi else _esc(sent)
+            html = f"<div style=\"font-family:{fam}; font-size:12pt\">{body}</div>"
+            if revealed:
+                html += (f"<div>{_esc(strip_html(self.field('sentence_pinyin')))}</div>"
+                         f"<div><i>{_esc(strip_html(self.field('sentence_meaning')))}</i></div>")
+            w.sentence.setText(html)
+        w.sentence.setVisible(bool(sent))
+
         if self.state == "ask":
             w.verdict.setText(self.ask_note)
             w.verdict.setStyleSheet(f"color:{t['good']}")
             w.verdict.setVisible(bool(self.ask_note))
             w.meaning.hide()
-            w.sentence.hide()
             w.entry.show()
             w.set_buttons([("Check", self.enter, "primary", "Enter"),
                            ("Don't know", self.dont_know, "", None)])
@@ -506,14 +519,6 @@ class PopupController:
             shown = display_meanings(self.meanings())
             w.meaning.setText("\n".join(("• " + m) if len(shown) > 1 else m for m in shown[:4]))
             w.meaning.show()
-            sent = strip_html(self.field("sentence"))
-            if sent and self.cfg.get("show_sentence", True):
-                w.sentence.setText(f"<div style=\"font-family:{fam}; font-size:12pt\">{_esc(sent)}</div>"
-                                   f"<div>{_esc(strip_html(self.field('sentence_pinyin')))}</div>"
-                                   f"<div><i>{_esc(strip_html(self.field('sentence_meaning')))}</i></div>")
-                w.sentence.show()
-            else:
-                w.sentence.hide()
             w.entry.hide()
             last = self.cards_left <= 0
             specs = [("Done  ↵" if last else "Next  ↵", self.finish_card, "primary", "Enter")]
